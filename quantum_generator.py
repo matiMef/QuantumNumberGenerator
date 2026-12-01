@@ -1,5 +1,5 @@
 import matplotlib
-matplotlib.use("Agg")  # Musi być przed importem pyplot, aby wyłączyć silnik Tcl/Tk
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 import csv
@@ -389,7 +389,7 @@ def export_chi_square_to_csv(
 
 # =========================== Rozbudowane testy zliczania 0 i 1 ===========================
 def _monobit_stats(zeros: int, ones: int, alpha: float = 0.05) -> tuple[float, float, bool]:
-    total = zeros + ones
+    total = zeros + ones Musi być przed importem pyplot, aby wyłączyć silnik Tcl/Tk
     if total == 0:
         return 0.0, 1.0, True
     bias = abs(ones - zeros) / total
@@ -648,7 +648,7 @@ def main() -> None:
     ibm_variants = [1000, 10000]
     ibm_bits = [3, 4, 5]
 
-    chosen_backend = None  # Możesz wpisać np. "ibm_fez", aby wszystkie testy IBM szły na jeden chip
+    chosen_backend = None
 
     chi_summary_rows: list[dict[str, Any]] = []
     chi_raw_rows: list[dict[str, Any]] = []
@@ -690,7 +690,6 @@ def main() -> None:
         plot_statistical_distribution(n_bits, test_variants)
         plot_csprng_distribution(n_bits, test_variants)
 
-    # Zapis przyrostowy wyników lokalnych przed połączeniem z chmurą IBM
     export_chi_square_to_csv(chi_summary_rows, chi_raw_rows)
 
     print("[2/5] Lokalne testy serii...")
