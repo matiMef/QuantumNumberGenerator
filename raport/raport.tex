@@ -17,18 +17,32 @@
 \vspace{0.3cm}
 \large Generowanie liczb losowych}
 \author{Mateusz Buchczyk, Remigiusz Szmyt}
-Poprawiona sekcja mieści się na jednej stronie, a raport kompiluje się poprawnie. Weryfikacja uprawnień do zapisu w katalogu projektu przekroczyła limit czasu, więc ponawiam zapis.
-
-￼
-Myśli
-Myśli
 
 \begin{document}
 \maketitle
 \newpage
 \section{Cel i zakres projektu}
 \subsection{Cel projektu}
-Celem projektu jest implementacja algorytmu generowania kwantowych liczb losowych oraz wybór odpowiednich metod statystycznych w celu odpowidniej oceny proponowanego rozwiązania.
+
+Głównym celem projektu było opracowanie kwantowego generatora liczb losowych
+(QRNG) oraz ocena, w jakim stopniu uzyskiwane wyniki odpowiadają przewidywaniom
+dla idealnego obwodu kwantowego. Generator zaimplementowano w języku Python
+z wykorzystaniem biblioteki Qiskit. W zaprojektowanym obwodzie bramki Hadamarda
+wprowadzają kubity w równomierną superpozycję, a pomiar w bazie obliczeniowej
+dostarcza bitów, z których tworzone są liczby.
+
+W części badawczej porównano wyniki tego samego obwodu uruchomionego
+w symulatorze i na procesorze kwantowym IBM. Dodatkowym punktem odniesienia
+były wyniki kryptograficznie bezpiecznego generatora liczb pseudolosowych
+(CSPRNG). Analiza miała ustalić, czy uzyskane dane wykazują odstępstwa od
+rozkładu jednostajnego liczb $n$-bitowych i czy obie wartości bitowe występują
+z jednakową częstością.
+
+W ocenie wykorzystano wykresy rozkładu wylosowanych wartości, test zgodności
+$\chi^2$, zliczanie zer i jedynek oraz analizę długości serii jednakowych bitów.
+Wyniki zestawiono dla różnych liczebności prób, aby sprawdzić, przy których
+z nich zastosowane metody wykrywają odchylenia od wartości oczekiwanych.
+
 \subsection{Zakres projektu}
 Prace projektowe obejmują przygotowanie algorytmu kwantowego generowania liczb losowych, implementację algorytmu CSPRNG w celach porównawczych, uruchomienie docelowego algorytmu kwantowego na komputerze kwantowym oraz wybór metod badawczych i przeprowadzenie testów statystycznych.
 \section{Różne sposoby generowania liczb losowych}
@@ -256,7 +270,7 @@ Celem analizy jest sprawdzenie, czy ciągi bitów generowane przez kwantowy gene
 W badaniu przyjęto hipotezę zerową ($H_0$), zgodnie z którą kolejne bity są od siebie niezależne, a prawdopodobieństwo wylosowania zera lub jedynki wynosi dokładnie $1/2$. Wszystkie testy przeprowadzono na standardowym poziomie istotności $\alpha = 0{,}05$. Należy przy tym zaznaczyć, że testy statystyczne nie są w stanie formalnie udowodnić prawdziwej losowości generatora — pozwalają jedynie wykryć ewentualne odstępstwa od niej (odrzucenie $H_0$) lub stwierdzić brak podstaw do podważenia jakości losowania.
 
 \paragraph{Test $\chi^2$ zgodności z rozkładem jednostajnym.}
-Test sprawdza, czy wszystkie możliwe liczby $n$-bitowe pojawiają się równie często. Przy $N$ próbach oczekiwana liczba wystąpień każdej z $2^n$ wartości wynosi $E = N/2^n$. Statystykę testową wyznacza się ze wzoru[:
+Test sprawdza, czy wszystkie możliwe liczby $n$-bitowe pojawiają się równie często. Przy $N$ próbach oczekiwana liczba wystąpień każdej z $2^n$ wartości wynosi $E = N/2^n$. Statystykę testową wyznacza się ze wzoru:
 \begin{equation}
   \chi^2 = \sum_{i=0}^{2^n-1}\frac{(O_i - E)^2}{E},
 \end{equation}
