@@ -45,6 +45,19 @@
 	
 	\subsection{Zakres projektu}
 	Prace projektowe obejmują przygotowanie algorytmu kwantowego generowania liczb losowych, implementację algorytmu CSPRNG w celach porównawczych, uruchomienie docelowego algorytmu kwantowego na komputerze kwantowym oraz wybór metod badawczych i przeprowadzenie testów statystycznych.
+	
+	\section{Wybrane technologie i metryki statystyczne}
+	\subsection{Technologia}
+	Wybraną technologią implementacji programów jest język Python z wykorzystaniem biblioteki Qiskit, która pozwala na tworzenie zaawansowanych obwodów kwantowych oraz na łatwą integrację z komputerami kwantowymi IBM.
+	\subsection{Testy statystyczne}
+	\begin{itemize}
+		\item Zliczanie zer i jedynek dla różnych liczebności prób
+		\item Analiza długości serii jednakowych bitów
+		\item Porównanie rozkładów liczb dla różnych liczebności prób
+		\item Test $\chi^2$ zgodności z rozkładem jednostajnym
+	\end{itemize}
+
+	\newpage
 	\section{Różne sposoby generowania liczb losowych}
 	\subsection{Pseudolosowy (PRNG)}
 	Algorytmy PRNG są oparte na prostych i wielokrotnych operacjach matematycznych takich jak przestawianie, mnożenie, xorowanie. Są to algorytmy deterministyczne oparte o tzw. ziarno, czyli punkt startowy dla algorytmu.
@@ -60,17 +73,7 @@
 	Dostęp do tak pozyskiwanej entropii jest zarządzany przez jądro systemu operacyjnego, które integruje surowy szum sprzętowy w wewnętrznych pulach entropii. Ze względu na fakt, że generowane ciągi nie są oparte na żadnym deterministycznym modelu matematycznym, odtworzenie lub przewidzenie sekwencji przez atakującego jest fizycznie niemożliwe (wymagałoby idealnego odwzorowania unikalnych, mikroskopowych warunków środowiskowych i sprzętowych). Z tego powodu TRNG stanowią fundamentalną warstwę bezpieczeństwa w najbardziej rygorystycznych systemach kryptograficznych.
 	\subsection{Kwantowy (QRNG)}
 	Generatory QRNG (\textit{Quantum Random Number Generator}) uznawane są za najbezpieczniejsze ze wszystkich omówionych dotychczas rozwiązań. Nie opierają się one ani na algorytmach deterministycznych (jak PRNG czy CSPRNG), ani na klasycznych, makroskopowych procesach fizycznych, które w teorii mogłyby zostać zmierzone lub zakłócone z zewnątrz (jak w TRNG). Działanie QRNG opiera się na fundamentalnych prawach mechaniki kwantowej, a w szczególności na zjawisku superpozycji i redukcji (kolapsu) funkcji falowej podczas pomiaru. Przykładowo, jeśli foton zostanie przygotowany w stanie superpozycji, akt jego detekcji (np. przepuszczenie przez polaryzator lub zwierciadło półprzepuszczalne) daje dokładnie 50\% szans na zarejestrowanie go w stanie logicznym 0 lub 1. Ponieważ ten wynik nie jest determinowany przez żaden ukryty stan wewnętrzny, generowane ciągi bitów są matematycznie i fizycznie losowe. Z tego względu QRNG stanowią szczytowe osiągnięcie w dziedzinie pozyskiwania entropii, wykorzystywane w najbardziej wymagających systemach bezpieczeństwa, kryptografii kwantowej (QKD) oraz kluczowych instytucjach finansowych.
-	\section{Wybrane technologie i metryki statystyczne}
-	\subsection{Technologia}
-	Wybraną technologią implementacji programów jest język Python z wykorzystaniem biblioteki Qiskit, która pozwala na tworzenie zaawansowanych obwodów kwantowych oraz na łatwą integrację z komputerami kwantowymi IBM.
-	\subsection{Testy statystyczne}
-	\begin{itemize}
-		\item Zliczanie zer i jedynek dla różnych liczebności prób
-		\item Analiza długości serii jednakowych bitów
-		\item Porównanie rozkładów liczb dla różnych liczebności prób
-		\item Test $\chi^2$ zgodności z rozkładem jednostajnym
-	\end{itemize}
-	\section{Opis generatora kwantowego}
+	\subsection{Opis generatora kwantowego}
 	Uzyskanie losowej wartości z QRNG wymaga odczytania wartości kubitu wprowadzonego w stan superpozycji. Aby tego dokonać, na każdym kubicie należy zastosować bramkę Hadamarda, a następnie wykonać pomiar w bazie obliczeniowej. Z tego powodu wielkość generowanej liczby w bitach jest ograniczona przez liczbę aktualnie dostępnych kubitów w układzie fizycznym. W celu generowania większych liczb lub ciągów o dowolnej długości stosuje się podejście iteracyjne (podejście krokowe) polegające na wielokrotnym odczycie obwodu i sklejaniu uzyskanych wyników bitowych.
 	Podstawowym elementem tworzącym stan superpozycji z bazowych stanów $|0\rangle$ lub $|1\rangle$ jest jednokubitowa \textbf{bramka Hadamarda ($H$)}. Jej macierzowa reprezentacja w bazie obliczeniowej ma postać:
 	$$H = \frac{1}{\sqrt{2}} \begin{bmatrix} 1 & 1 \\ 1 & -1 \end{bmatrix}$$
@@ -96,8 +99,8 @@
 		showstringspaces=false
 	}
 	
+	\newpage
 	\section{Opis programu}
-	
 	\subsection{Struktura programu i wykorzystane narzędzia}
 	
 	Cała implementacja znajduje się w jednym pliku \texttt{quantum\_generator.py}
@@ -593,6 +596,7 @@
 	na odstępstwo, więc nie jest to dowód wady symulatora. Rozstrzygnięcie wymagałoby
 	większej liczby powtórzeń.
 	
+	\newpage
 	\paragraph{IBM QRNG.}
 	Wyniki dla komputera kwantowego zależą wyraźnie od liczby prób:
 	\begin{itemize}
