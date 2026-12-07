@@ -66,7 +66,7 @@
 	do tworzenia bezpiecznych kombinacji czy generowania haseł. Ich główne zastosowanie to generowanie terenu, symulacje komputerowe lub wykorzystanie dla AI w grach komputerowych, ze względu na ich niski koszt obliczeniowy oraz
 	prostotę implementacji.
 	\subsection{Pseudolosowy kryptograficznie bezpieczny (CSPRNG)}
-	Algorytmy CSPRNG (\textit{Cryptographically Secure Pseudo-Random Number Generator}) opierają się na zbliżonej zasadzie matematycznej co PRNG, jednak cechują się wysokie wymogami dotyczącymi nieprzewidywalności oraz odporności na atak. Podstawową cechą CSPRNG jest to, że nawet przy znajomości części wygenerowanego ciągu nie da się w wielomianowym czasie obliczeniowym przewidzieć kolejnego bitu ani odtworzyć stanów poprzednich.
+	Algorytmy CSPRNG (\textit{Cryptographically Secure Pseudo-Random Number Generator}) opierają się na zbliżonej zasadzie matematycznej co PRNG, jednak cechują się wysokimi wymogami dotyczącymi nieprzewidywalności oraz odporności na atak. Podstawową cechą CSPRNG jest to, że nawet przy znajomości części wygenerowanego ciągu nie da się w wielomianowym czasie obliczeniowym przewidzieć kolejnego bitu ani odtworzyć stanów poprzednich.
 	CSPRNG wykazują wyższy koszt obliczeniowy niż zwykłe PRNG, lecz są znacznie szybsze od sprzętowych źródeł entropii. Wykorzystuje się je powszechnie do generowania kluczy kryptograficznych, tokenów sesyjnych, wektorów inicjalizacyjnych (IV) oraz soli. W bezpiecznych systemach CSPRNG są regularnie dokarmiane (ang. \textit{re-seeded}) prawdziwą entropią pochodzącą z urządzeń sprzętowych, co zapobiega odtworzeniu stanu ciągu w przypadku jego wycieku.
 	\subsection{Sprzętowy (TRNG)}
 	Generatory TRNG (\textit{True Random Number Generator}) nie są algorytmami, lecz urządzeniami sprzętowymi, których wysokie bezpieczeństwo wynika bezpośrednio z nieliniowych i stochastycznych praw fizyki. Operują one na wysokiej entropii, pozyskiwanej z naturalnych zjawisk chaotycznych, takich jak szum termiczny (szum Johnsona-Nyquista), fluktuacje napięcia czy inne zjawiska kwantowo-mechaniczne w strukturach półprzewodnikowych. We współczesnych procesorach i układach SoC standardem stało się umieszczanie dedykowanych komponentów sprzętowych (np. instrukcji \textit{RDRAND}), które stale zbierają szum informacyjny.
@@ -130,7 +130,7 @@
 	\texttt{secrets.randbelow}, która zwraca liczbę całkowitą o rozkładzie jednostajnym
 	z przedziału $[0,\,2^n-1]$. Moduł \texttt{secrets} korzysta z kryptograficznego
 	generatora liczb losowych systemu operacyjnego, dlatego jest właściwym odpowiednikiem
-	klasy CSPRNG opisanej w rozdziale 2.2.
+	klasy CSPRNG opisanej w rozdziale 3.2.
 	
 	\begin{lstlisting}[style=pycode]
 		def generate_csprng_numbers(n_qubits, n_shots):
@@ -140,7 +140,7 @@
 	
 	\subsection{Generator kwantowy (symulator)}
 	
-	Generator kwantowy opiera się na schemacie opisanym w rozdziale 4. Dla $n$ kubitów
+	Generator kwantowy opiera się na schemacie opisanym w rozdziale 3.5. Dla $n$ kubitów
 	stosowana jest bramka Hadamarda na każdym z nich, a następnie pomiar wszystkich
 	kubitów w bazie obliczeniowej. Stan układu przed pomiarem ma postać
 	\begin{equation}
@@ -214,7 +214,7 @@
 	
 	\subsection{Zaimplementowane testy statystyczne}
 	
-	Program realizuje cztery testy wskazane w rozdziale 3.2:
+	Program realizuje cztery testy wskazane w rozdziale 2.2:
 	\begin{itemize}
 		\item \textbf{Rozkład statystyczny} (\texttt{plot\_statistical\_distribution},
 		\texttt{\newline plot\_csprng\_distribution},
@@ -442,7 +442,7 @@
 	Rysunki~\ref{fig:zo1k}--\ref{fig:zolarge} przedstawiają średnią liczbę zer
 	i jedynek z 50 serii wraz z odchyleniem standardowym. W tabeli~\ref{tab:zo}
 	zestawiono średnie, obciążenie $(\bar{n}_0-\bar{n}_1)/N$ oraz statystykę
-	$z$ zdefiniowaną w podrozdziale 6.1.
+	$z$ zdefiniowaną w podrozdziale 5.1.
 	
 	\begin{figure}[htbp]
 		\centering
@@ -617,7 +617,7 @@
 	Wzrost statystyki $\chi^2$ dla IBM przy $N=10^4$ pozwala sprawdzić prosty model
 	szumu. Załóżmy, że każdy z $n$ kubitów daje zero z prawdopodobieństwem
 	$1/2+\varepsilon$, niezależnie od pozostałych. Wartość $\varepsilon = (\bar{n}_0-\bar{n}_1)/(2N)$
-	wyznaczono z jednokubitowego testu zer i jedynek (podrozdział 6.4).
+	wyznaczono z jednokubitowego testu zer i jedynek (podrozdział 5.4).
 	Wtedy statystyka $\chi^2$ ma w przybliżeniu rozkład niecentralny z parametrem
 	\begin{equation}
 		\lambda = N\left[(1+4\varepsilon^2)^n - 1\right],
@@ -647,7 +647,46 @@
 	jednokubitowego, a w obwodach wielokubitowych obciążenie może zależeć od
 	użytych kubitów i procesora.
 	
-	% ======================================================================
+	\newpage
+	\section{Przydział komputerów kwantowych w trakcie eksperymentu}
+
+	W programie nie wpisano na sztywno jednego konkretnego komputera kwantowego
+	(\texttt{chosen\_backend = None}), tylko użyto mechanizmu \texttt{least\_busy},
+	który automatycznie wybiera aktualnie najmniej obciążone urządzenie spełniające
+	wymagania zadania w ramach dostępnej instancji IBM Quantum Platform
+	(region \texttt{us-east}).
+
+	Na podglądzie historii zadań (rys.~\ref{fig:ibm_workloads}) widać, że poszczególne uruchomienia różniły się
+	zużyciem zasobów (np.\ \texttt{0.25 RUs} oraz \texttt{2.21 RUs}, co wynika
+	z liczby strzałów i powtórzeń w danym zadaniu) i trafiały głównie na procesor
+	\texttt{ibm\_kingston}, a pojedyncze zlecenia również na \texttt{ibm\_fez}
+	(oba to układy architektury Heron r2 o 156 kubitach programowalnych). Ponieważ
+	kolejki i obciążenie poszczególnych procesorów zmieniają się w czasie,
+	automatyczny wybór może kierować różne zadania na różne maszyny, w tym
+	również zlecenia o większym lub mniejszym nakładzie obliczeniowym.
+
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.92\textwidth,height=0.36\textheight,keepaspectratio]{ss_workloads.png}
+		\caption{Widok historii zadań w IBM Quantum Platform (\texttt{My recent workloads}) z widocznym procesorem \texttt{QPU}, statusem oraz zużyciem zasobów (\texttt{Usage} w jednostkach \texttt{RUs}).}
+		\label{fig:ibm_workloads}
+	\end{figure}
+
+	\paragraph{Wnioski z automatycznego przydziału.}
+	\begin{itemize}
+		\item \textbf{Wygoda i brak przestojów:} automatyczny wybór najmniej
+		zajętego procesora pozwala szybciej uzyskać wyniki bez ręcznego
+		śledzenia kolejek na każdym urządzeniu.
+		\item \textbf{Zmienność warunków sprzętowych:} skoro różne zadania mogą
+		wykonać się na różnych procesorach (lub w innym momencie ich kalibracji),
+		wyniki mogą zbierać drobne różnice wynikające ze specyfiki konkretnego
+		układu i jego aktualnego stanu.
+		\item \textbf{Powtarzalność testów:} gdy zależy nam na ścisłym porównaniu
+		samych różnic między liczbą prób (np.\ $1000$ vs $10\,000$), bezpieczniej
+		jest wskazać jeden konkretny procesor zamiast polegać na automatycznym
+		wyborze.
+	\end{itemize}
+
 	\newpage
 	\section{Podsumowanie}
 	
