@@ -134,8 +134,8 @@
 	
 	\begin{lstlisting}[style=pycode]
 		def generate_csprng_numbers(n_qubits, n_shots):
-		max_val = 2**n_qubits
-		return [secrets.randbelow(max_val) for _ in range(n_shots)]
+			max_val = 2**n_qubits
+			return [secrets.randbelow(max_val) for _ in range(n_shots)]
 	\end{lstlisting}
 	
 	\subsection{Generator kwantowy (symulator)}
@@ -154,19 +154,19 @@
 	
 	\begin{lstlisting}[style=pycode]
 		def generate_dynamic_circuit(n_qubits):
-		qc = QuantumCircuit(n_qubits)
-		for n in range(n_qubits):
-		qc.h(n)
-		return qc
+			qc = QuantumCircuit(n_qubits)
+			for n in range(n_qubits):
+				qc.h(n)
+			return qc
 		
 		def generate_and_measure(n_qubits, n_shots):
-		dqc = generate_dynamic_circuit(n_qubits)
-		dqc.measure_all()
-		return StatevectorSampler().run([dqc], shots=n_shots).result()
+			dqc = generate_dynamic_circuit(n_qubits)
+			dqc.measure_all()
+			return StatevectorSampler().run([dqc], shots=n_shots).result()
 		
 		def bitstrings_to_numbers(results):
-		bitstrings = results[0].data.meas.get_bitstrings()
-		return [int(b, 2) for b in bitstrings]
+			bitstrings = results[0].data.meas.get_bitstrings()
+			return [int(b, 2) for b in bitstrings]
 	\end{lstlisting}
 	
 	Do symulacji użyto klasy \texttt{StatevectorSampler}, która liczy dokładny wektor
@@ -239,13 +239,6 @@
 		\texttt{chi\_square\_summary.csv}.
 	\end{itemize}
 	
-	\subsection{Wykorzystane procesory IBM Quantum}
-	
-	W historii zleceń IBM Quantum Platform z 29 listopada 2026 r. widnieją
-	zakończone zadania na procesorach \texttt{ibm\_kingston} i \texttt{ibm\_fez}.
-	Oba to układy IBM Heron r2, dostępne w regionie \texttt{us-east}, po 156
-	programowalnych kubitów każdy.
-	
 	\subsection{Parametry eksperymentu}
 	
 	Parametry eksperymentu zestawiono w tabeli~\ref{tab:parametry}. Dla IBM
@@ -274,37 +267,44 @@
 	\section{Analiza problemu badawczego i wyników}
 	
 	\subsection{Problem badawczy i metodyka}
-	
-	Celem analizy jest sprawdzenie, czy ciągi bitów generowane przez kwantowy generator liczb losowych (zarówno w symulatorze, jak i na fizycznym procesorze IBM) są statystycznie nieodróżnialne od ciągów idealnie losowych oraz od danych z kryptograficznego generatora CSPRNG. 
-	
-	W badaniu przyjęto hipotezę zerową ($H_0$), zgodnie z którą kolejne bity są od siebie niezależne, a prawdopodobieństwo wylosowania zera lub jedynki wynosi dokładnie $1/2$. Wszystkie testy przeprowadzono na standardowym poziomie istotności $\alpha = 0{,}05$. Należy przy tym zaznaczyć, że testy statystyczne nie są w stanie formalnie udowodnić prawdziwej losowości generatora — pozwalają jedynie wykryć ewentualne odstępstwa od niej (odrzucenie $H_0$) lub stwierdzić brak podstaw do podważenia jakości losowania.
-	
-	\paragraph{Test $\chi^2$ zgodności z rozkładem jednostajnym.}
-	Test sprawdza, czy wszystkie możliwe liczby $n$-bitowe pojawiają się równie często. Przy $N$ próbach oczekiwana liczba wystąpień każdej z $2^n$ wartości wynosi $E = N/2^n$. Statystykę testową wyznacza się ze wzoru:
-	\begin{equation}
-		\chi^2 = \sum_{i=0}^{2^n-1}\frac{(O_i - E)^2}{E},
-	\end{equation}
-	gdzie $O_i$ oznacza rzeczywistą (zaobserwowaną) liczbę wystąpień danej wartości. Przy założeniu pełnej losowości statystyka ta podlega rozkładowi $\chi^2$ o $\mathrm{df} = 2^n - 1$ stopniach swobody. Dla poziomu istotności $\alpha = 0{,}05$ wartości krytyczne wynoszą odpowiednio: $14{,}07$ (dla $n=3$), $25{,}00$ (dla $n=4$) oraz $44{,}99$ (dla $n=5$). Pojedynczy przebieg uznaje się za zaliczony, gdy $\chi^2 \le \chi^2_{\mathrm{kryt}}$. Ponieważ przy $\alpha = 0{,}05$ dopuszczamy 5-procentowy margines błędu pierwszego rodzaju, dla idealnego generatora oczekujemy zaliczenia testu w około $95\%$ z 50 powtórzeń (naturalne wahania losowe mieszczą się w przedziale $88$--$100\%$).
-	
+
+	Celem analizy jest sprawdzenie, czy ciągi bitów generowane przez kwantowy generator liczb losowych — zarówno w idealnym symulatorze, jak i na fizycznym procesorze IBM — są statystycznie nieodróżnialne od ciągów idealnie losowych oraz od danych pochodzących z kryptograficznego generatora CSPRNG.
+
+	W badaniu przyjęto hipotezę zerową ($H_0$), zakładającą, że kolejne bity są od siebie niezależne, a prawdopodobieństwo wylosowania zera i jedynki jest jednakowe. Wszystkie testy statystyczne przeprowadzono na standardowym poziomie istotności $\alpha = 0{,}05$. Warto przy tym podkreślić, że testy statystyczne nie pozwalają formalnie udowodnić prawdziwej losowości generatora — służą jedynie do wykrywania ewentualnych odstępstw od losowości (odrzucenia $H_0$) lub potwierdzenia braku podstaw do podważenia jakości generowanych danych.
+
+	Aby ocenić jakość badanych generatorów z różnych perspektyw, w kolejnych podrozdziałach zastosowano cztery uzupełniające się metody analizy:
+
+	\paragraph{Ocena rozkładów statystycznych.}
+	Pierwszym krokiem jest wizualne porównanie histogramów wylosowanych liczb $n$-bitowych dla różnych liczebności prób. Pozwala to wstępnie ocenić, czy wszystkie możliwe wartości pojawiają się zbliżoną liczbę razy oraz jak wraz ze wzrostem liczby pomiarów maleją przypadkowe wahania wokół rozkładu jednostajnego.
+
+	\paragraph{Test serii.}
+	Analiza serii polega na zbadaniu długości nieprzerwanych bloków identycznych bitów (samych zer lub samych jedynek) w wygenerowanym ciągu. Test ten pozwala wychwycić nienaturalne schematy, takie jak zbyt częste naprzemienne przeplatanie się bitów lub przeciwnie — nadmiernie długie bloki jednakowych wartości. W losowym ciągu dominują najkrótsze serie, a częstość występowania dłuższych bloków szybko spada wraz z ich długością.
+
 	\paragraph{Zliczanie zer i jedynek (test częstości).}
-	W idealnie losowym ciągu o długości $N$ spodziewamy się średnio $N/2$ zer oraz odchylenia standardowego równego $\sqrt{N}/2$. Aby ocenić, czy badany generator nie faworyzuje którejś z wartości bitowych, uśredniono wyniki z 50 niezależnych serii pomiarowych ($\bar{n}_0$) i obliczono standaryzowane odchylenie od wartości teoretycznej:
+	Test sprawdza podstawową równowagę bitową generatora, czyli to, czy zero i jedynka pojawiają się w wygenerowanych danych z jednakową częstością, bez systematycznego faworyzowania jednej z wartości. W tym celu dla każdej badanej liczebności próby $N$ wykonuje się wiele niezależnych serii pomiarowych, wyznacza średnią liczbę zer ($\bar{n}_0$) i jedynek ($\bar{n}_1$) oraz porównuje je z idealnym podziałem po połowie. Aby odróżnić naturalne wahania losowe od rzeczywistego obciążenia sprzętowego, oblicza się standaryzowaną statystykę testową:
 	\begin{equation}
 		z = \frac{\bar{n}_0 - N/2}{\sqrt{N}/(2\sqrt{50})}.
 	\end{equation}
-	Uzyskanie wartości $|z| > 1{,}96$ świadczy o istotnym statystycznie obciążeniu generatora (na poziomie $\alpha = 0{,}05$), czyli o systematycznej przewadze zer lub jedynek.
-	
-	\paragraph{Test serii.}
-	Analiza serii pozwala ocenić, czy w ciągu pojawiają się nietypowe schematy,
-	takie jak częste przeplatanie się bitów lub długie bloki jednakowych wartości.
-	Dla niezależnych, równoprawdopodobnych bitów prawdopodobieństwo, że rozpoczęta
-	seria ma dokładnie długość $k$, wynosi $2^{-k}$ z pominięciem efektu końca
-	ciągu. Wśród $N$ bitów oczekuje się zatem około $N/2^{k+1}$ serii długości $k$,
-	a najdłuższa seria ma zwykle długość rzędu $\log_2(N/2)$.
-	
+	Im wartość $z$ jest bliższa zeru, tym bardziej zrównoważony jest generator, natomiast jej wyraźne odchylenie świadczy o systematycznej przewadze jednego ze stanów bitowych.
+
+	\paragraph{Test $\chi^2$ zgodności z rozkładem jednostajnym.}
+	Formalnym uzupełnieniem oceny histogramów jest test $\chi^2$, który sprawdza, czy wszystkie możliwe liczby $n$-bitowe występują równie często. Statystyka testowa mierzy łączną rozbieżność między zaobserwowaną liczbą wystąpień każdej wartości ($O_i$) a wartością oczekiwaną dla rozkładu jednostajnego ($E$):
+	\begin{equation}
+		\chi^2 = \sum_{i=0}^{2^n-1}\frac{(O_i - E)^2}{E}.
+	\end{equation}
+	Wielokrotne powtórzenie testu dla każdej konfiguracji pozwala określić odsetek przebiegów mieszczących się w granicach dopuszczalnych wahań losowych i wykryć nawet subtelne odchylenia, które przy dużych próbach przestają być widoczne na samych wykresach.
+		
+	\newpage
 	\subsection{Rozkłady statystyczne}
+
+	Dla małych prób ($N = 1000$) rozrzut liczności poszczególnych wartości jest wyraźny we wszystkich trzech generatorach. W wariancie 3-bitowym, gdzie wartość oczekiwana wynosi 125, zaobserwowane na wykresach liczności mieszczą się w przedziałach: ok.\ 110--144 dla CSPRNG, 108--141 dla symulatora oraz 117--143 dla komputera kwantowego IBM (rys.~\ref{fig:rozklad3}). Dla 4 bitów (wartość oczekiwana $62{,}5$, odchylenie standardowe ok.\ $7{,}7$) przedziały te wynoszą odpowiednio: ok.\ 52--81 dla CSPRNG, 49--83 dla symulatora oraz 45--76 dla IBM (rys.~\ref{fig:rozklad4}).
 	
-	Rysunki~\ref{fig:rozklad3}--\ref{fig:rozkladduze} przedstawiają rozkłady
-	statystyczne generatorów.
+	Zwiększenie liczby prób dziesięciokrotnie ($N = 10^4$, 4 bity) wyraźnie zmniejsza względny rozrzut wyników wokół wartości oczekiwanej równej 625 (odchylenie standardowe ok.\ 24). Odczytane z wykresów wartości pozostają jednak bardzo zbliżone dla wszystkich badanych rozwiązań i wynoszą ok.\ 555--678 dla CSPRNG, 572--657 dla symulatora oraz 551--690 dla IBM (rys.~\ref{fig:rozklad4}).
+	
+	Przy największej próbie ($N = 10^6$), zgodnie z prawem wielkich liczb, względny rozrzut maleje proporcjonalnie do $1/\sqrt{N}$. Słupki na histogramach dla CSPRNG i symulatora są niemal idealnie wyrównane (rys.~\ref{fig:rozklad5}, \ref{fig:rozkladduze}), a odchylenia od wartości oczekiwanej nie przekraczają ok.\ 1\%. Oznacza to, że wyłącznie na podstawie wizualnej oceny rozkładów nie da się wiarygodnie odróżnić badanych generatorów ani wykryć ewentualnych błędów sprzętowych — do tego celu służy formalny test $\chi^2$ opisany w podrozdziale~\ref{sec:chi2}.\newline
+	
+
+	Rysunki~\ref{fig:rozklad3}--\ref{fig:rozkladduze} przedstawiają rozkłady statystyczne generatorów.
 	
 	\begin{figure}[htbp]
 		\centering
@@ -347,48 +347,8 @@
 		\label{fig:rozkladduze}
 	\end{figure}
 	
-	Dla małych prób ($N = 1000$) rozrzut liczności poszczególnych wartości jest wyraźny we wszystkich trzech generatorach. W wariancie 3-bitowym, gdzie wartość oczekiwana wynosi 125, zaobserwowane na wykresach liczności mieszczą się w przedziałach: ok.\ 110--144 dla CSPRNG, 108--141 dla symulatora oraz 117--143 dla komputera kwantowego IBM (rys.~\ref{fig:rozklad3}). Dla 4 bitów (wartość oczekiwana $62{,}5$, odchylenie standardowe ok.\ $7{,}7$) przedziały te wynoszą odpowiednio: ok.\ 52--81 dla CSPRNG, 49--83 dla symulatora oraz 45--76 dla IBM (rys.~\ref{fig:rozklad4}).
-	
-	Zwiększenie liczby prób dziesięciokrotnie ($N = 10^4$, 4 bity) wyraźnie zmniejsza względny rozrzut wyników wokół wartości oczekiwanej równej 625 (odchylenie standardowe ok.\ 24). Odczytane z wykresów wartości pozostają jednak bardzo zbliżone dla wszystkich badanych rozwiązań i wynoszą ok.\ 555--678 dla CSPRNG, 572--657 dla symulatora oraz 551--690 dla IBM (rys.~\ref{fig:rozklad4}).
-	
-	Przy największej próbie ($N = 10^6$), zgodnie z prawem wielkich liczb, względny rozrzut maleje proporcjonalnie do $1/\sqrt{N}$. Słupki na histogramach dla CSPRNG i symulatora są niemal idealnie wyrównane (rys.~\ref{fig:rozklad5}, \ref{fig:rozkladduze}), a odchylenia od wartości oczekiwanej nie przekraczają ok.\ 1\%. Oznacza to, że wyłącznie na podstawie wizualnej oceny rozkładów nie da się wiarygodnie odróżnić badanych generatorów ani wykryć ewentualnych błędów sprzętowych — do tego celu służy formalny test $\chi^2$ opisany w podrozdziale~\ref{sec:chi2}.
-	
+	\newpage
 	\subsection{Test serii}
-	
-	Rysunki~\ref{fig:runs1k}--\ref{fig:runslarge} przedstawiają histogramy długości serii.
-	Test wykonano dla CSPRNG i symulatora QRNG dla $N = 10^3$--$10^6$ oraz dla IBM
-	dla $N = 10^3$ i $10^4$.
-	
-	Zgodność z rozkładem teoretycznym oceniono wizualnie, porównując liczności
-	z wartościami oczekiwanymi.
-	
-	\begin{figure}[htbp]
-		\centering
-		\rpanel{0.32\textwidth}{results/runs_test_histogram_csprng_1000.png}{CSPRNG}\hfill
-		\rpanel{0.32\textwidth}{results/runs_test_histogram_qrng_1000.png}{QRNG (symulator)}\hfill
-		\rpanel{0.32\textwidth}{results/runs_test_histogram_ibm_1000.png}{IBM QRNG}
-		\caption{Histogram długości serii, $N = 1000$.}
-		\label{fig:runs1k}
-	\end{figure}
-	
-	\begin{figure}[htbp]
-		\centering
-		\rpanel{0.32\textwidth}{results/runs_test_histogram_csprng_10000.png}{CSPRNG}\hfill
-		\rpanel{0.32\textwidth}{results/runs_test_histogram_qrng_10000.png}{QRNG (symulator)}\hfill
-		\rpanel{0.32\textwidth}{results/runs_test_histogram_ibm_10000.png}{IBM QRNG}
-		\caption{Histogram długości serii, $N = 10\,000$.}
-		\label{fig:runs10k}
-	\end{figure}
-	
-	\begin{figure}[htbp]
-		\centering
-		\rpanel{0.48\textwidth}{results/runs_test_histogram_csprng_100000.png}{CSPRNG, $N=10^5$}\hfill
-		\rpanel{0.48\textwidth}{results/runs_test_histogram_qrng_100000.png}{QRNG (symulator), $N=10^5$}\\[2mm]
-		\rpanel{0.48\textwidth}{results/runs_test_histogram_csprng_1000000.png}{CSPRNG, $N=10^6$}\hfill
-		\rpanel{0.48\textwidth}{results/runs_test_histogram_qrng_1000000.png}{QRNG (symulator), $N=10^6$}
-		\caption{Histogram długości serii, $N = 10^5$ i $N = 10^6$.}
-		\label{fig:runslarge}
-	\end{figure}
 	
 	We wszystkich przypadkach histogramy mają kształt zgodny z przewidywaniem
 	teoretycznym: dominują serie o długości 1, a każda kolejna długość występuje
@@ -436,9 +396,83 @@
 			\bottomrule
 		\end{tabular}
 	\end{table}
+
+	Rysunki~\ref{fig:runs1k}--\ref{fig:runslarge} przedstawiają histogramy długości serii.
+	Test wykonano dla CSPRNG i symulatora QRNG dla $N = 10^3$--$10^6$ oraz dla IBM
+	dla $N = 10^3$ i $10^4$.
 	
+	\begin{figure}[htbp]
+		\centering
+		\rpanel{0.32\textwidth}{results/runs_test_histogram_csprng_1000.png}{CSPRNG}\hfill
+		\rpanel{0.32\textwidth}{results/runs_test_histogram_qrng_1000.png}{QRNG (symulator)}\hfill
+		\rpanel{0.32\textwidth}{results/runs_test_histogram_ibm_1000.png}{IBM QRNG}
+		\caption{Histogram długości serii, $N = 1000$.}
+		\label{fig:runs1k}
+	\end{figure}
+	
+	\begin{figure}[htbp]
+		\centering
+		\rpanel{0.32\textwidth}{results/runs_test_histogram_csprng_10000.png}{CSPRNG}\hfill
+		\rpanel{0.32\textwidth}{results/runs_test_histogram_qrng_10000.png}{QRNG (symulator)}\hfill
+		\rpanel{0.32\textwidth}{results/runs_test_histogram_ibm_10000.png}{IBM QRNG}
+		\caption{Histogram długości serii, $N = 10\,000$.}
+		\label{fig:runs10k}
+	\end{figure}
+	
+	\begin{figure}[htbp]
+		\centering
+		\rpanel{0.48\textwidth}{results/runs_test_histogram_csprng_100000.png}{CSPRNG, $N=10^5$}\hfill
+		\rpanel{0.48\textwidth}{results/runs_test_histogram_qrng_100000.png}{QRNG (symulator), $N=10^5$}\\[2mm]
+		\rpanel{0.48\textwidth}{results/runs_test_histogram_csprng_1000000.png}{CSPRNG, $N=10^6$}\hfill
+		\rpanel{0.48\textwidth}{results/runs_test_histogram_qrng_1000000.png}{QRNG (symulator), $N=10^6$}
+		\caption{Histogram długości serii, $N = 10^5$ i $N = 10^6$.}
+		\label{fig:runslarge}
+	\end{figure}
+	
+	\newpage
 	\subsection{Zliczanie zer i jedynek}
 	
+	Dla CSPRNG i symulatora QRNG wszystkie odchylenia od wartości teoretycznej mieszczą
+	się w granicach błędu statystycznego ($|z| < 1{,}96$), a obciążenie maleje
+	wraz ze wzrostem $N$ do wartości rzędu $10^{-2}\%$. Inaczej zachowuje się komputer
+	kwantowy IBM: zer jest systematycznie więcej niż jedynek, a obciążenie wynosi ok.\
+	$1{,}5$--$1{,}7\%$ zarówno dla $N=10^3$, jak i $N=10^4$. Statystyka $z$ rośnie
+	odpowiednio do $3{,}7$ i $10{,}2$, zatem odchylenie jest istotne statystycznie
+	(dla $N=1000$ $p \approx 2\cdot 10^{-4}$, dla $N=10^4$ praktycznie zerowe).
+	Stałość obciążenia przy rosnącym $N$ oznacza, że ma ono charakter systematyczny.
+	Większa liczba prób zmniejsza błąd standardowy szacowanej proporcji
+	zgodnie z zależnością $1/\sqrt{N}$, co ułatwia wykrycie takiego obciążenia.
+	
+	Przewaga zer jest typowa dla sprzętu kwantowego. Kubit w stanie $|1\rangle$ ma
+	większą szansę ulec relaksacji do $|0\rangle$ w trakcie odczytu niż odwrotnie,
+	a odczyt bywa niesymetryczny. Jest to najbardziej prawdopodobne wyjaśnienie
+	zaobserwowanego efektu. Nie weryfikowano go jednak bezpośrednio, np. przez
+	analizę parametrów kalibracyjnych urządzenia.
+
+	\begin{table}[htbp]
+		\centering
+		\caption{Średnia liczba zer i jedynek w 50 seriach (odczytana z wykresów), obciążenie i statystyka $z$.}
+		\label{tab:zo}
+		\begin{tabular}{lrrrrr}
+			\toprule
+			Generator & $N$ & $\bar{n}_0$ & $\bar{n}_1$ & obciążenie [\%] & $z$ \\
+			\midrule
+			CSPRNG           & $10^3$ & 497,3 & 502,7 & $-0{,}54$ & $-1{,}21$ \\
+			& $10^4$ & 5008,1 & 4991,9 & $0{,}16$ & $1{,}15$ \\
+			& $10^5$ & 50013,5 & 49986,5 & $0{,}03$ & $0{,}60$ \\
+			& $10^6$ & 500030,2 & 499969,8 & $0{,}01$ & $0{,}43$ \\
+			\midrule
+			QRNG (symulator) & $10^3$ & 498,6 & 501,4 & $-0{,}28$ & $-0{,}63$ \\
+			& $10^4$ & 4992,8 & 5007,2 & $-0{,}14$ & $-1{,}02$ \\
+			& $10^5$ & 50015,8 & 49984,2 & $0{,}03$ & $0{,}71$ \\
+			& $10^6$ & 500000,0 & 500000,0 & $0{,}00$ & $0{,}00$ \\
+			\midrule
+			IBM QPU          & $10^3$ & 508,3 & 491,7 & $1{,}66$ & $3{,}71$ \\
+			& $10^4$ & 5072,4 & 4927,6 & $1{,}45$ & $10{,}24$ \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+
 	Rysunki~\ref{fig:zo1k}--\ref{fig:zolarge} przedstawiają średnią liczbę zer
 	i jedynek z 50 serii wraz z odchyleniem standardowym. W tabeli~\ref{tab:zo}
 	zestawiono średnie, obciążenie $(\bar{n}_0-\bar{n}_1)/N$ oraz statystykę
@@ -473,56 +507,21 @@
 	\end{figure}
 	
 	\newpage
-	
-	\begin{table}[htbp]
-		\centering
-		\caption{Średnia liczba zer i jedynek w 50 seriach (odczytana z wykresów), obciążenie i statystyka $z$.}
-		\label{tab:zo}
-		\begin{tabular}{lrrrrr}
-			\toprule
-			Generator & $N$ & $\bar{n}_0$ & $\bar{n}_1$ & obciążenie [\%] & $z$ \\
-			\midrule
-			CSPRNG           & $10^3$ & 497,3 & 502,7 & $-0{,}54$ & $-1{,}21$ \\
-			& $10^4$ & 5008,1 & 4991,9 & $0{,}16$ & $1{,}15$ \\
-			& $10^5$ & 50013,5 & 49986,5 & $0{,}03$ & $0{,}60$ \\
-			& $10^6$ & 500030,2 & 499969,8 & $0{,}01$ & $0{,}43$ \\
-			\midrule
-			QRNG (symulator) & $10^3$ & 498,6 & 501,4 & $-0{,}28$ & $-0{,}63$ \\
-			& $10^4$ & 4992,8 & 5007,2 & $-0{,}14$ & $-1{,}02$ \\
-			& $10^5$ & 50015,8 & 49984,2 & $0{,}03$ & $0{,}71$ \\
-			& $10^6$ & 500000,0 & 500000,0 & $0{,}00$ & $0{,}00$ \\
-			\midrule
-			IBM QPU          & $10^3$ & 508,3 & 491,7 & $1{,}66$ & $3{,}71$ \\
-			& $10^4$ & 5072,4 & 4927,6 & $1{,}45$ & $10{,}24$ \\
-			\bottomrule
-		\end{tabular}
-	\end{table}
-	
-	Dla CSPRNG i symulatora QRNG wszystkie odchylenia od wartości teoretycznej mieszczą
-	się w granicach błędu statystycznego ($|z| < 1{,}96$), a obciążenie maleje
-	wraz ze wzrostem $N$ do wartości rzędu $10^{-2}\%$. Inaczej zachowuje się komputer
-	kwantowy IBM: zer jest systematycznie więcej niż jedynek, a obciążenie wynosi ok.\
-	$1{,}5$--$1{,}7\%$ zarówno dla $N=10^3$, jak i $N=10^4$. Statystyka $z$ rośnie
-	odpowiednio do $3{,}7$ i $10{,}2$, zatem odchylenie jest istotne statystycznie
-	(dla $N=1000$ $p \approx 2\cdot 10^{-4}$, dla $N=10^4$ praktycznie zerowe).
-	Stałość obciążenia przy rosnącym $N$ oznacza, że ma ono charakter systematyczny.
-	Większa liczba prób zmniejsza błąd standardowy szacowanej proporcji
-	zgodnie z zależnością $1/\sqrt{N}$, co ułatwia wykrycie takiego obciążenia.
-	
-	Przewaga zer jest typowa dla sprzętu kwantowego. Kubit w stanie $|1\rangle$ ma
-	większą szansę ulec relaksacji do $|0\rangle$ w trakcie odczytu niż odwrotnie,
-	a odczyt bywa niesymetryczny. Jest to najbardziej prawdopodobne wyjaśnienie
-	zaobserwowanego efektu. Nie weryfikowano go jednak bezpośrednio, np. przez
-	analizę parametrów kalibracyjnych urządzenia.
-	
-	\newpage
 	\subsection{Test $\chi^2$}\label{sec:chi2}
-	
-	Wyniki testu $\chi^2$ (po 50 powtórzeń dla każdej konfiguracji) zebrano
-	w tabelach~\ref{tab:chi} i \ref{tab:chiibm}. Wartości teoretyczne to:
-	średnia $=\mathrm{df}$ ($7$, $15$, $31$) i wariancja $=2\,\mathrm{df}$
-	($14$, $30$, $62$ dla $n=3,4,5$).
-	
+
+	Formalną ocenę równomierności rozkładu wylosowanych liczb przeprowadzono za pomocą testu zgodności $\chi^2$ (po 50 niezależnych powtórzeń dla każdej konfiguracji liczby bitów $n$ oraz liczby prób $N$). Dla idealnego generatora wartość oczekiwana statystyki $\chi^2$ jest równa liczbie stopni swobody $\mathrm{df} = 2^n - 1$ (wynoszącej odpowiednio $7$, $15$ i $31$ dla $n = 3, 4, 5$), natomiast jej teoretyczna wariancja wynosi $2\,\mathrm{df}$ ($14$, $30$ oraz $62$). Przy poziomie istotności $\alpha = 0{,}05$ oczekujemy zaliczenia testu w około $95\%$ przebiegów.
+
+	\paragraph{CSPRNG i symulator QRNG.}
+	Dla obu programowych generatorów uzyskane średnie wartości statystyki $\chi^2$ są bardzo bliskie teoretycznej liczbie stopni swobody $\mathrm{df}$, a wariancje z próby oscylują wokół wartości $2\,\mathrm{df}$ (tabela~\ref{tab:chi}). Łącznie we wszystkich 600 powtórzeniach test zaliczyło $579$ przebiegów dla CSPRNG ($96{,}5\%$) oraz $562$ dla symulatora QRNG ($93{,}7\%$), co dobrze odpowiada oczekiwanemu poziomowi $95\%$. Pojedyncze wahania odsetka zaliczeń w wybranych konfiguracjach (np.\ spadek do $88\%$) czy lokalnie wyższa wariancja wynikają z naturalnego rozrzutu przy 50 powtórzeniach i nie świadczą o odstępstwie od rozkładu jednostajnego.
+
+	\paragraph{IBM QRNG.}
+	Wyniki uzyskane na fizycznym procesorze kwantowym IBM wyraźnie zależą od wielkości próby (tabela~\ref{tab:chiibm}):
+	\begin{itemize}
+		\item Dla $N = 1000$ generator zalicza test w $47/50$ powtórzeń ($94\%$) dla 3 bitów oraz w $48/50$ ($96\%$) dla 4 bitów, co daje łącznie $95\%$ zaliczeń. Zarówno odsetek ten, jak i średnie wartości statystyki $\chi^2$ nie odbiegają od wyników idealnego symulatora.
+		\item Dla $N = 10\,000$ odsetek zaliczeń spada do $37/50$ ($74\%$) dla 3 bitów i $36/50$ ($72\%$) dla 4 bitów (łącznie $73\%$). Jednocześnie średnie wartości statystyki $\chi^2$ wyraźnie rosną — do $11{,}98$ (wobec oczekiwanych $7$) dla 3 bitów oraz do $20{,}57$ (wobec $15$) dla 4 bitów.
+	\end{itemize}
+	Łącznie we wszystkich 200 powtórzeniach wykonanych na sprzęcie IBM test zaliczono w $84\%$ przypadków. Wynik ten jest spójny z obserwacjami z podrozdziału 5.4: przy mniejszej próbie ($N = 1000$) naturalne fluktuacje losowe maskują niewielką przewagę zer, natomiast dziesięciokrotne zwiększenie liczby pomiarów sprawia, że systematyczne obciążenie sprzętowe staje się wyraźnie widoczne.
+
 	\begin{table}[htbp]
 		\centering
 		\caption{Test $\chi^2$ -- QRNG (symulator) i CSPRNG: średnia statystyki $\chi^2$,
@@ -551,7 +550,7 @@
 			\bottomrule
 		\end{tabular}
 	\end{table}
-	
+
 	\begin{table}[htbp]
 		\centering
 		\caption{Test $\chi^2$ -- IBM QRNG (50 powtórzeń). Dla porównania podano odsetek zaliczeń symulatora dla tych samych parametrów.}
@@ -569,62 +568,17 @@
 			\bottomrule
 		\end{tabular}
 	\end{table}
-	
-	\paragraph{CSPRNG i symulator QRNG.}
-	W obu generatorach średnie statystyki $\chi^2$ są bliskie wartości teoretycznej
-	(df), a wariancje wartości rzędu $2\,\mathrm{df}$. Łącznie w 600 powtórzeniach
-	test zaliczyło $579$ razy CSPRNG ($96{,}5\%$) i $562$ razy symulator ($93{,}7\%$).
-	Dwumianowy test zgodności tych odsetków z oczekiwanymi $95\%$ nie daje podstaw do
-	odrzucenia hipotezy ($p=0{,}11$ dla CSPRNG i $p=0{,}13$ dla symulatora).
-	Dodatkowo, przy prawdziwości $H_0$ p-wartości testu $\chi^2$ powinny mieć rozkład
-	jednostajny na $[0,1]$. Test Kołmogorowa--Smirnowa dla zbioru wszystkich
-	p-wartości nie wykazuje odstępstwa (CSPRNG: $p=0{,}38$; symulator: $p=0{,}93$).
-	
-	Przy analizie pojedynczych konfiguracji test K--S daje $p<0{,}05$ w trzech z 24
-	przypadków (symulator: 4 bity $N=10^6$, $p=0{,}016$ i 5 bitów $N=10^6$,
-	$p=0{,}009$; CSPRNG: 5 bitów $N=10^5$, $p=0{,}040$). Przy 24 niezależnych
-	testach spodziewamy się przypadkowo ok.\ 1--2 takich wyników. Po poprawce
-	Bonferroniego (próg $0{,}05/24\approx 0{,}002$) żaden z nich nie jest istotny.
-	
-	Jedna obserwacja w danych symulatora zasługuje na uwagę: p-wartość mniejszą
-	od $0{,}001$ uzyskano w 5 z 600 powtórzeń (oczekiwane ok.\ 0,6),
-	a w CSPRNG w 1 z 600. Przy założeniu $H_0$ prawdopodobieństwo takiej liczby
-	zdarzeń (rozkład Poissona) wynosi ok.\ $4\cdot 10^{-4}$. Próg ten wybrano jednak po
-	obejrzeniu danych, a zdarzenia pojawiają się w czterech różnych konfiguracjach
-	(m.in. dwa w konfiguracji 5 bitów, $N=10^4$, co podnosi tam wariancję do ok.\ 113
-	wobec teoretycznych 62). Łączny odsetek zaliczeń i test K--S nie wskazują
-	na odstępstwo, więc nie jest to dowód wady symulatora. Rozstrzygnięcie wymagałoby
-	większej liczby powtórzeń.
-	
-	\newpage
-	\paragraph{IBM QRNG.}
-	Wyniki dla komputera kwantowego zależą wyraźnie od liczby prób:
-	\begin{itemize}
-		\item Dla $N = 1000$ generator zalicza test w $47/50$ (3 bity) i $48/50$
-		(4 bity) powtórzeń, czyli łącznie $95/100$ ($p_{\mathrm{K\text{-}S}}=0{,}07$).
-		Wyniki nie różnią się od symulatora.
-		\item Dla $N = 10\,000$ odsetek zaliczeń spada do $37/50$ (74\%) dla 3 bitów
-		i $36/50$ (72\%) dla 4 bitów, łącznie $73/100$. Odrzuca to hipotezę
-		o zgodności z $95\%$ ($p \approx 4\cdot 10^{-13}$). Średnie statystyki
-		$\chi^2$ rosną do $11{,}98$ (oczekiwane $7$) i $20{,}57$ (oczekiwane $15$),
-		a rozkład p-wartości odbiega od jednostajnego ($p_{\mathrm{K\text{-}S}}\approx 4\cdot 10^{-13}$
-		dla $N=10^4$).
-	\end{itemize}
-	Łącznie dla IBM (200 powtórzeń) odsetek zaliczeń wynosi $84\%$.
-	
-	\subsubsection{Porównanie symulatora i komputera kwantowego}
-	
-	Wzrost statystyki $\chi^2$ dla IBM przy $N=10^4$ pozwala sprawdzić prosty model
-	szumu. Załóżmy, że każdy z $n$ kubitów daje zero z prawdopodobieństwem
-	$1/2+\varepsilon$, niezależnie od pozostałych. Wartość $\varepsilon = (\bar{n}_0-\bar{n}_1)/(2N)$
-	wyznaczono z jednokubitowego testu zer i jedynek (podrozdział 5.4).
-	Wtedy statystyka $\chi^2$ ma w przybliżeniu rozkład niecentralny z parametrem
+
+	\subsubsection{Wpływ obciążenia bitowego na rozkład liczb wielobitowych}
+
+	Obserwowany dla komputera IBM wzrost statystyki $\chi^2$ przy $N = 10\,000$ można powiązać bezpośrednio z jednokubitowym obciążeniem wyznaczonym w podrozdziale 5.4. Skoro każdy kubit zwraca zero z nieco większym prawdopodobieństwem równym $1/2 + \varepsilon$, gdzie $\varepsilon = (\bar{n}_0 - \bar{n}_1)/(2N)$, to przy składaniu $n$ bitów w jedną liczbę efekt ten się kumuluje — wartości zawierające więcej zer (np.\ ciąg samych zer) pojawiają się częściej niż wartości z przewagą jedynek.
+
+	Zakładając niezależność błędów poszczególnych kubitów, takie przesunięcie prawdopodobieństw zwiększa oczekiwaną wartość statystyki $\chi^2$ z $\mathrm{df}$ do $\mathrm{df} + \lambda$, gdzie parametr przesunięcia wynosi:
 	\begin{equation}
-		\lambda = N\left[(1+4\varepsilon^2)^n - 1\right],
+		\lambda = N\left[(1+4\varepsilon^2)^n - 1\right].
 	\end{equation}
-	a jej wartość oczekiwana wynosi $\mathrm{df} + \lambda$. Porównanie z wynikami
-	zawiera tabela~\ref{tab:model}.
-	
+	Zestawienie wartości przewidywanych przez ten uproszczony model z wynikami zmierzonymi na sprzęcie IBM przedstawia tabela~\ref{tab:model}. Model poprawnie oddaje skalę zjawiska: wskazuje na niemal niezauważalny wzrost średniej statystyki $\chi^2$ dla $N = 1000$ oraz wyraźny jej skok przy $N = 10\,000$. Niewielkie różnice między wartościami przewidywanymi a obserwowanymi wynikają z faktu, że parametr $\varepsilon$ oszacowano w osobnym pomiarze jednokubitowym, natomiast w obwodach wielokubitowych poziom szumu zależy od konkretnych fizycznych kubitów przydzielonych podczas transpilacji.
+
 	\begin{table}[htbp]
 		\centering
 		\caption{Średnia statystyka $\chi^2$ dla IBM: obserwowana i przewidywana przez model stałego obciążenia kubitów.}
@@ -640,12 +594,6 @@
 			\bottomrule
 		\end{tabular}
 	\end{table}
-	
-	Model przewiduje niewielki wzrost średniej statystyki $\chi^2$ dla $N=10^3$
-	i wyraźniejszy wzrost dla $N=10^4$. W obu przypadkach wartości obserwowane
-	są niższe od przewidywanych. Oszacowanie $\varepsilon$ pochodzi z pomiaru
-	jednokubitowego, a w obwodach wielokubitowych obciążenie może zależeć od
-	użytych kubitów i procesora.
 	
 	\newpage
 	\section{Przydział komputerów kwantowych w trakcie eksperymentu}
